@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Abyan GPT 4.1 Mini — AI Playground</title>
+  <meta name="description" content="Abyan GPT 4.1 Mini — local AI chat UI demo. Includes chat, templates, history, and export/import features. Replace the mock call with your backend to connect to a real model." />
+  <style>
+    :root{
+      --bg:#0f1724;--card:#0b1220;--muted:#9aa4b2;--accent:#6ee7b7;--glass:rgba(255,255,255,0.04);
+      --max-width:1100px;
+    }
+    [data-theme="light"]{
+      --bg:#f6f8fb;--card:#ffffff;--muted:#475569;--accent:#0ea5b6;--glass:rgba(2,6,23,0.04);
+    }
+    html,body{height:100%;}
+    body{margin:0;font-family:Inter,Segoe UI,Segoe,Roboto,Arial,Helvetica,sans-serif;background:linear-gradient(180deg,var(--bg),#071025);color:#e6eef6;display:flex;align-items:flex-start;justify-content:center;padding:28px;}
+    .app{width:100%;max-width:var(--max-width);display:grid;grid-template-columns:320px 1fr;gap:20px}
+    .panel{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 20px rgba(2,6,23,0.5);}
+    .sidebar{height:80vh;display:flex;flex-direction:column;gap:12px}
+    h1{margin:0;font-size:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#8b5cf6);display:flex;align-items:center;justify-content:center;font-weight:700;color:#022;box-shadow:0 6px 18px rgba(11,15,22,0.5)}
+    .muted{color:var(--muted);font-size:13px}
+    .section{background:var(--glass);padding:12px;border-radius:10px}
+    .list{display:flex;flex-direction:column;gap:8px;max-height:38vh;overflow:auto;padding-right:6px}
+    .item{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03)}
+    .controls{display:flex;gap:8px}
+    button{background:transparent;color:var(--accent);border:1px solid rgba(255,255,255,0.05);padding:8px 10px;border-radius:8px;cursor:pointer}
+    button.primary{background:linear-gradient(90deg,var(--accent),#60a5fa);color:#04204a;border:none}
+    .chat{height:80vh;display:flex;flex-direction:column}
+    .messages{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+    .message{max-width:75%;padding:12px;border-radius:12px;background:rgba(255,255,255,0.02)}
+    .message.user{align-self:flex-end;background:linear-gradient(90deg,#0ea5b6, #60a5fa);color:#021124}
+    .composer{display:flex;gap:8px;padding-top:8px}
+    textarea{flex:1;min-height:56px;max-height:180px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);resize:vertical;background:transparent;color:inherit}
+    .meta{display:flex;gap:8px;align-items:center}
+    .footer-note{font-size:12px;color:var(--muted);margin-top:8px}
+    .small{font-size:13px}
+    .kbd{background:rgba(255,255,255,0.04);padding:4px 8px;border-radius:6px;font-family:monospace;font-size:12px}
+    @media (max-width:900px){.app{grid-template-columns:1fr;}.sidebar{order:2;height:auto}.chat{order:1}}
+  </style>
+</head>
+<body data-theme="dark">
+  <main class="app" role="main">
+    <aside class="panel sidebar" aria-label="Sidebar">
+      <div class="brand">
+        <div class="logo" aria-hidden>AG</div>
+        <div>
+          <h1>Abyan GPT 4.1 Mini</h1>
+          <div class="muted">Local demo · GPT 4.1 Mini UI</div>
+        </div>
+      </div>
+
+      <div class="section" aria-labelledby="model-heading">
+        <div id="model-heading" class="small">Model</div>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;justify-content:space-between">
+          <div style="flex:1">
+            <select id="modelSelect" aria-label="Select model" style="width:100%;padding:8px;border-radius:8px;background:transparent;color:inherit;border:1px solid rgba(255,255,255,0.04)">
+              <option value="gpt-4.1-mini">Abyan GPT 4.1 Mini</option>
+              <option value="gpt-4.1-mini-fast">GPT 4.1 Mini (fast)</option>
+            </select>
+          </div>
+        </div>
+        <div class="muted" style="margin-top:8px">No live model connection. Wire a backend to connect to a real GPT 4.1 Mini endpoint.</div>
+      </div>
+
+      <div class="section" aria-labelledby="templates-heading">
+        <div id="templates-heading" class="small">Prompt Templates</div>
+        <div class="list" id="templatesList">
+          <!-- Templates inserted by JS -->
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="addTemplateBtn">+ Add</button>
+          <button id="resetTemplatesBtn" class="primary">Reset</button>
+        </div>
+      </div>
+
+      <div class="section" aria-labelledby="history-heading">
+        <div id="history-heading" class="small">Conversation History</div>
+        <div class="list" id="historyList" role="list">
+          <!-- history entries -->
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="exportBtn">Export</button>
+          <button id="importBtn">Import</button>
+          <button id="clearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div class="small muted">Theme</div>
+          <div class="controls">
+            <button id="themeToggle" aria-pressed="false">Toggle</button>
+          </div>
+        </div>
+        <div class="muted small">Keyboard: <span class="kbd">Shift+Enter</span> = new line, <span class="kbd">Enter</span> = send</div>
+      </div>
+    </aside>
+
+    <section class="panel chat" aria-label="Chat panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div>
+          <div class="muted">Chat with Abyan GPT 4.1 Mini</div>
+          <div class="small">Local demo — replace mock with API call to enable real model responses.</div>
+        </div>
+        <div class="meta">
+          <button id="newConv">New</button>
+        </div>
+      </div>
+
+      <div id="messages" class="messages" role="log" aria-live="polite">
+        <!-- messages go here -->
+      </div>
+
+      <div class="composer" aria-label="Message composer">
+        <textarea id="input" placeholder="Type your message..." aria-label="Message input"></textarea>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="sendBtn" class="primary">Send</button>
+          <button id="stopBtn" disabled>Stop</button>
+        </div>
+      </div>
+      <div class="footer-note">Abyan GPT 4.1 Mini — demo UI. Connect a backend to call GPT 4.1 Mini. Messages stored locally (localStorage).</div>
+    </section>
+  </main>
+
+  <input type="file" id="importFile" style="display:none" accept="application/json">
+
+  <script>
+    // Tiny client-side AI chat demo for 'Abyan GPT 4.1 Mini'.
+    // Contract:
+    //  - Inputs: user messages from textarea
+    //  - Outputs: appended messages to messages area and saved history in localStorage
+    //  - Error modes: invalid JSON on import; localStorage full (rare)
+
+    const STORAGE_KEY = 'abyan_gpt41mini_history_v1';
+    const TEMPLATES_KEY = 'abyan_gpt41mini_templates_v1';
+    const DEFAULT_TEMPLATES = [
+      {id:1,name:'Short Answer',prompt:'Answer briefly and clearly.'},
+      {id:2,name:'Explain like I\'m 5',prompt:'Explain the answer as if to a 5-year-old.'},
+      {id:3,name:'Step-by-step',prompt:'Provide a step-by-step solution.'}
+    ];
+
+    // State
+    let history = []; // array of {id,timestamp,role,content}
+    let templates = [];
+    let currentStream = null;
+
+    // Elements
+    const messagesEl = document.getElementById('messages');
+    const inputEl = document.getElementById('input');
+    const sendBtn = document.getElementById('sendBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const historyList = document.getElementById('historyList');
+    const templatesList = document.getElementById('templatesList');
+    const addTemplateBtn = document.getElementById('addTemplateBtn');
+    const resetTemplatesBtn = document.getElementById('resetTemplatesBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const importFile = document.getElementById('importFile');
+    const clearBtn = document.getElementById('clearBtn');
+    const themeToggle = document.getElementById('themeToggle');
+    const newConvBtn = document.getElementById('newConv');
+
+    // Helpers
+    function uid(){return Math.random().toString(36).slice(2,9)}
+    function save(){
+      try{localStorage.setItem(STORAGE_KEY,JSON.stringify(history));}
+      catch(e){console.error('Save failed',e);}
+    }
+    function saveTemplates(){localStorage.setItem(TEMPLATES_KEY,JSON.stringify(templates));}
+    function load(){
+      try{const raw=localStorage.getItem(STORAGE_KEY);history=raw?JSON.parse(raw):[];}catch(e){history=[];}
+      try{const raw=localStorage.getItem(TEMPLATES_KEY);templates=raw?JSON.parse(raw):DEFAULT_TEMPLATES.slice();}catch(e){templates=DEFAULT_TEMPLATES.slice();}
+    }
+
+    // UI rendering
+    function renderMessages(){
+      messagesEl.innerHTML='';
+      for(const msg of history){
+        const el = document.createElement('div');
+        el.className = 'message '+(msg.role==='user'?'user':'ai');
+        el.tabIndex = 0;
+        el.innerHTML = `<div style="font-size:12px;opacity:0.9;margin-bottom:6px">${msg.role==='user'?'You':'Abyan GPT'}</div><div>${escapeHtml(msg.content)}</div>`;
+        messagesEl.appendChild(el);
+      }
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function renderHistoryList(){
+      historyList.innerHTML='';
+      const groups = groupConversations(history);
+      for(const g of groups){
+        const item = document.createElement('div');
+        item.className='item';
+        item.innerHTML = `<div style="flex:1"><div style="font-weight:600">Conv ${g.id}</div><div class="muted small">${new Date(g.ts).toLocaleString()}</div></div>`;
+        const controls = document.createElement('div');
+        controls.className='controls';
+        const loadBtn = document.createElement('button'); loadBtn.textContent='Load';
+        loadBtn.addEventListener('click',()=>{history = g.items.flat(); save(); renderMessages();});
+        const delBtn = document.createElement('button'); delBtn.textContent='Delete';
+        delBtn.addEventListener('click',()=>{ if(confirm('Delete this conversation?')){ deleteConversation(g.id); }});
+        controls.appendChild(loadBtn); controls.appendChild(delBtn);
+        item.appendChild(controls);
+        historyList.appendChild(item);
+      }
+    }
+
+    function renderTemplates(){
+      templatesList.innerHTML='';
+      templates.forEach(t=>{
+        const div=document.createElement('div');div.className='item';
+        div.innerHTML = `<div style="flex:1"><div style="font-weight:600">${escapeHtml(t.name)}</div><div class="muted small">${escapeHtml(t.prompt)}</div></div>`;
+        const ctr=document.createElement('div');ctr.className='controls';
+        const use=document.createElement('button');use.textContent='Use';use.addEventListener('click',()=>{inputEl.value = t.prompt; inputEl.focus();});
+        const edit=document.createElement('button');edit.textContent='Edit';edit.addEventListener('click',()=>{const newName = prompt('Template name',t.name); if(!newName) return; const newPrompt = prompt('Prompt',t.prompt); if(newPrompt==null) return; t.name=newName; t.prompt=newPrompt; saveTemplates(); renderTemplates();});
+        const del=document.createElement('button');del.textContent='Del';del.addEventListener('click',()=>{templates = templates.filter(x=>x.id!==t.id); saveTemplates(); renderTemplates();});
+        ctr.appendChild(use);ctr.appendChild(edit);ctr.appendChild(del);
+        div.appendChild(ctr);
+        templatesList.appendChild(div);
+      });
+    }
+
+    // Basic conversation grouping heuristic: group by separators (when user pressed New)
+    function groupConversations(all){
+      const groups=[]; let current = {id:1,ts:Date.now(),items:[]};
+      let gid = 1;
+      if(all.length===0) return [];
+      // We'll split by special marker messages with role 'system' and content '---new-conv---'
+      for(const m of all){
+        if(m.role==='system' && m.content==='---new-conv---'){
+          groups.push(current); gid++; current={id:gid,ts:m.timestamp,items:[]};
+        } else {
+          current.items.push(m);
+        }
+      }
+      if(current.items.length) groups.push(current);
+      return groups;
+    }
+
+    function deleteConversation(id){
+      const groups = groupConversations(history).filter(g=>g.id!==id);
+      history = groups.flatMap(g=>g.items);
+      save(); renderMessages(); renderHistoryList();
+    }
+
+    function addMessage(role,content){
+      const msg = {id:uid(),role,content,timestamp:Date.now()};
+      history.push(msg); save(); renderMessages(); renderHistoryList();
+      return msg;
+    }
+
+    // Simulated streaming AI response for demo purpose.
+    function simulateAIResponse(userMessage){
+      stopBtn.disabled = false; sendBtn.disabled = true;
+      const replyId = uid();
+      const reply = {id:replyId,role:'ai',content:'',timestamp:Date.now()};
+      history.push(reply);
+      renderMessages();
+
+      const full = mockReplyFor(userMessage);
+      let i=0; currentStream = setInterval(()=>{
+        if(i>=full.length){ clearInterval(currentStream); currentStream=null; stopBtn.disabled=true; sendBtn.disabled=false; save(); renderMessages(); return; }
+        reply.content += full[i++];
+        save(); renderMessages();
+      },40);
+    }
+
+    function stopStreaming(){ if(currentStream){ clearInterval(currentStream); currentStream=null; stopBtn.disabled=true; sendBtn.disabled=false; save(); }}
+
+    function mockReplyFor(msg){
+      // A simple deterministic-but-varied mock reply for demo.
+      const base = "Thanks — here's a helpful response from Abyan GPT 4.1 Mini.\n\n";
+      const echo = 'You said: "' + (msg.length>200?msg.slice(0,200)+'...':msg) + '"\n\n';
+      const tips = 'Tips:\n- You can export/import conversations as JSON.\n- Replace the simulateAIResponse with a server call to an actual model endpoint.';
+      return (base+echo+tips).split('');
+    }
+
+    // Utilities
+    function escapeHtml(s){ if(!s) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>'); }
+
+    // Events
+    sendBtn.addEventListener('click',()=>{
+      const text = inputEl.value.trim(); if(!text) return; addMessage('user',text); inputEl.value=''; simulateAIResponse(text);
+    });
+    stopBtn.addEventListener('click',()=>{ stopStreaming(); });
+    newConvBtn.addEventListener('click',()=>{ history.push({id:uid(),role:'system',content:'---new-conv---',timestamp:Date.now()}); save(); renderHistoryList(); renderMessages(); });
+
+    inputEl.addEventListener('keydown',(e)=>{
+      if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendBtn.click(); }
+    });
+
+    addTemplateBtn.addEventListener('click',()=>{
+      const name = prompt('Template name'); if(!name) return; const promptText = prompt('Prompt'); if(promptText==null) return; templates.push({id:Date.now(),name,prompt:promptText}); saveTemplates(); renderTemplates();
+    });
+    resetTemplatesBtn.addEventListener('click',()=>{ if(confirm('Reset templates to defaults?')){ templates = DEFAULT_TEMPLATES.slice(); saveTemplates(); renderTemplates(); }});
+
+    exportBtn.addEventListener('click',()=>{
+      const data = {metadata:{exportedAt:new Date().toISOString()},history,templates};
+      const blob = new Blob([JSON.stringify(data, null, 2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='abyan_gpt_history.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    importBtn.addEventListener('click',()=>{ importFile.click(); });
+    importFile.addEventListener('change',(e)=>{
+      const f = e.target.files[0]; if(!f) return; const reader = new FileReader(); reader.onload = ()=>{
+        try{ const parsed = JSON.parse(reader.result); if(parsed.history) history = parsed.history; if(parsed.templates) templates = parsed.templates; save(); saveTemplates(); renderMessages(); renderHistoryList(); renderTemplates(); alert('Import complete'); }catch(err){ alert('Invalid JSON: '+err.message); }
+      }; reader.readAsText(f);
+    });
+
+    clearBtn.addEventListener('click',()=>{ if(confirm('Clear all local conversations?')){ history=[]; save(); renderMessages(); renderHistoryList(); }});
+
+    themeToggle.addEventListener('click',()=>{
+      const root = document.body; const isLight = root.getAttribute('data-theme')==='light'; root.setAttribute('data-theme', isLight? 'dark':'light'); themeToggle.setAttribute('aria-pressed', String(!isLight)); localStorage.setItem('abyan_theme', isLight? 'dark':'light');
+    });
+
+    // Init
+    function init(){ load(); renderTemplates(); renderMessages(); renderHistoryList();
+      const savedTheme = localStorage.getItem('abyan_theme'); if(savedTheme) document.body.setAttribute('data-theme', savedTheme);
+      // Accessibility: focus input
+      inputEl.focus();
+    }
+
+    init();
+
+    // Placeholder: where to integrate a real API call
+    // Example (client -> server):
+    // fetch('/api/generate', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({model: selectedModel, prompt: userPrompt})})
+    //   .then(r=>r.json()).then(data=>{ addMessage('ai', data.text) })
+
+  </script>
+</body>
+</html>

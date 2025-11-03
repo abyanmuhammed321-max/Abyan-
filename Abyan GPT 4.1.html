@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Abyan GPT 4.1 Mini - AI Assistant</title>
+<style>
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    background: #121212;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  header {
+    background: #1f1f1f;
+    padding: 1rem 2rem;
+    text-align: center;
+    font-size: 1.8rem;
+    font-weight: bold;
+    border-bottom: 2px solid #4a90e2;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    padding: 1rem;
+    gap: 20px;
+    overflow: hidden;
+  }
+  nav.sidebar {
+    width: 240px;
+    background: #222;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #333;
+  }
+  nav.sidebar button {
+    background: none;
+    border: none;
+    color: #bbb;
+    padding: 15px 24px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 1rem;
+    border-left: 4px solid transparent;
+    transition: background 0.3s, border-color 0.3s, color 0.3s;
+  }
+  nav.sidebar button.active,
+  nav.sidebar button:hover {
+    color: #4a90e2;
+    border-left: 4px solid #4a90e2;
+    background: #333;
+  }
+  section.features {
+    flex: 1;
+    background: #181818;
+    border-radius: 10px;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  h2 {
+    margin-top: 0;
+    color: #4a90e2;
+  }
+  /* Chat styles */
+  .chat-container {
+    display: flex;
+    flex-direction: column;
+    height: 70vh;
+    border: 1px solid #333;
+    border-radius: 8px;
+    background: #0e0e0e;
+  }
+  .chat-messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    font-size: 0.9rem;
+  }
+  .message {
+    margin-bottom: 10px;
+    display: flex;
+    gap: 10px;
+  }
+  .message.user {
+    justify-content: flex-end;
+  }
+  .message .text {
+    max-width: 70%;
+    padding: 10px 15px;
+    border-radius: 20px;
+    line-height: 1.3;
+  }
+  .message.user .text {
+    background: #4a90e2;
+    color: #fff;
+  }
+  .message.ai .text {
+    background: #333;
+    color: #ddd;
+  }
+  .chat-input {
+    display: flex;
+    border-top: 1px solid #333;
+  }
+  .chat-input textarea {
+    flex: 1;
+    resize: none;
+    padding: 10px 15px;
+    border: none;
+    background: #121212;
+    color: #eee;
+    font-size: 1rem;
+    border-radius: 0 0 0 10px;
+  }
+  .chat-input button {
+    background: #4a90e2;
+    border: none;
+    color: white;
+    padding: 0 20px;
+    cursor: pointer;
+    font-weight: bold;
+    border-radius: 0 0 10px 0;
+    transition: background 0.3s;
+  }
+  .chat-input button:hover {
+    background: #3679d6;
+  }
+  /* Feature Panels */
+  .feature-panel {
+    display: none;
+    height: 100%;
+  }
+  .feature-panel.active {
+    display: block;
+  }
+  .feature-section {
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    color: #ccc;
+  }
+  input[type="text"],
+  textarea,
+  select {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #444;
+    background: #222;
+    color: #eee;
+    font-size: 1rem;
+    margin-bottom: 12px;
+  }
+  button.primary {
+    background: #4a90e2;
+    border: none;
+    padding: 10px 18px;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button.primary:hover {
+    background: #3679d6;
+  }
+  .output-box {
+    background: #222;
+    border-radius: 8px;
+    padding: 15px;
+    min-height: 120px;
+    color: #ddd;
+    white-space: pre-wrap;
+    overflow-y: auto;
+    font-family: Consolas, monospace;
+    font-size: 0.9rem;
+  }
+  .image-preview {
+    max-width: 100%;
+    border-radius: 8px;
+    margin-top: 10px;
+  }
+  footer.footer {
+    text-align: center;
+    padding: 0.5rem;
+    background: #1f1f1f;
+    font-size: 0.9rem;
+    color: #666;
+  }
+</style>
+</head>
+<body>
+<header>Abyan GPT 4.1 Mini - AI Assistant</header>
+<main>
+  <nav class="sidebar">
+    <button class="active" data-feature="chat">Chat</button>
+    <button data-feature="text-gen">Text Generation</button>
+    <button data-feature="code-gen">Code Generation</button>
+    <button data-feature="image-gen">Image Generation</button>
+    <button data-feature="qa">Q&A</button>
+    <button data-feature="summarize">Summarization</button>
+    <button data-feature="translate">Translation</button>
+  </nav>
+  <section class="features">
+    <!-- Chat Feature -->
+    <div id="chat" class="feature-panel active">
+      <h2>AI Chat</h2>
+      <div class="chat-container">
+        <div class="chat-messages" id="chatMessages"></div>
+        <form id="chatForm" class="chat-input">
+          <textarea id="chatInput" rows="2" placeholder="Ask Abyan anything..."></textarea>
+          <button type="submit">Send</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Text Generation Feature -->
+    <div id="text-gen" class="feature-panel">
+      <h2>Text Generation</h2>
+      <label for="textGenInput">Enter a prompt:</label>
+      <textarea id="textGenInput" rows="4" placeholder="Write your prompt here..."></textarea>
+      <button class="primary" id="generateTextBtn">Generate Text</button>
+      <div class="output-box" id="textGenOutput"></div>
+    </div>
+
+    <!-- Code Generation Feature -->
+    <div id="code-gen" class="feature-panel">
+      <h2>Code Generation</h2>
+      <label for="codeGenInput">Describe the code you want:</label>
+      <textarea id="codeGenInput" rows="4" placeholder="Write your code request here..."></textarea>
+      <button class="primary" id="generateCodeBtn">Generate Code</button>
+      <div class="output-box" id="codeGenOutput"></div>
+    </div>
+
+    <!-- Image Generation Feature -->
+    <div id="image-gen" class="feature-panel">
+      <h2>Image Generation</h2>
+      <label for="imageGenInput">Describe the image:</label>
+      <input type="text" id="imageGenInput" placeholder="E.g. A futuristic cityscape at sunset" />
+      <button class="primary" id="generateImageBtn">Generate Image</button>
+      <div id="imageGenOutput"></div>
+    </div>
+
+    <!-- Q&A Feature -->
+    <div id="qa" class="feature-panel">
+      <h2>Question & Answer</h2>
+      <label for="qaInput">Ask a question:</label>
+      <input type="text" id="qaInput" placeholder="Type your question here..." />
+      <button class="primary" id="qaBtn">Get Answer</button>
+      <div class="output-box" id="qaOutput"></div>
+    </div>
+
+    <!-- Summarization Feature -->
+    <div id="summarize" class="feature-panel">
+      <h2>Summarization</h2>
+      <label for="summarizeInput">Paste text to summarize:</label>
+      <textarea id="summarizeInput" rows="6" placeholder="Paste long text here..."></textarea>
+      <button class="primary" id="summarizeBtn">Summarize</button>
+      <div class="output-box" id="summarizeOutput"></div>
+    </div>
+
+    <!-- Translation Feature -->
+    <div id="translate" class="feature-panel">
+      <h2>Translation</h2>
+      <label for="translateInput">Enter text to translate:</label>
+      <textarea id="translateInput" rows="4" placeholder="Enter text here..."></textarea>
+      <label for="languageSelect">Translate to:</label>
+      <select id="languageSelect">
+        <option value="es">Spanish</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="zh">Chinese (Simplified)</option>
+        <option value="ja">Japanese</option>
+        <option value="ru">Russian</option>
+        <option value="ar">Arabic</option>
+      </select>
+      <button class="primary" id="translateBtn">Translate</button>
+      <div class="output-box" id="translateOutput"></div>
+    </div>
+  </section>
+</main>
+<footer class="footer">Abyan GPT 4.1 Mini AI Assistant &copy; 2024</footer>
+<script>
+  // Sidebar navigation
+  const sidebarButtons = document.querySelectorAll('nav.sidebar button');
+  const featurePanels = document.querySelectorAll('.feature-panel');
+
+  sidebarButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      sidebarButtons.forEach(btn => btn.classList.remove('active'));
+      button.classList.add('active');
+
+      const feature = button.getAttribute('data-feature');
+      featurePanels.forEach(panel => {
+        panel.classList.toggle('active', panel.id === feature);
+      });
+    });
+  });
+
+  // Chat feature simulation
+  const chatForm = document.getElementById('chatForm');
+  const chatInput = document.getElementById('chatInput');
+  const chatMessages = document.getElementById('chatMessages');
+
+  chatForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const userText = chatInput.value.trim();
+    if (!userText) return;
+    appendMessage('user', userText);
+    chatInput.value = '';
+    appendMessage('ai', 'Abyan GPT 4.1 Mini is thinking...');
+
+    setTimeout(() => {
+      const aiReply = `You said: "${userText}". This is Abyan GPT 4.1 Mini simulated response.`;
+      chatMessages.lastChild.querySelector('.text').textContent = aiReply;
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }, 1400);
+  });
+
+  function appendMessage(sender, text) {
+    const msg = document.createElement('div');
+    msg.classList.add('message', sender);
+    const textDiv = document.createElement('div');
+    textDiv.classList.add('text');
+    textDiv.textContent = text;
+    msg.appendChild(textDiv);
+    chatMessages.appendChild(msg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  // Text generation simulation
+  const generateTextBtn = document.getElementById('generateTextBtn');
+  const textGenInput = document.getElementById('textGenInput');
+  const textGenOutput = document.getElementById('textGenOutput');
+
+  generateTextBtn.addEventListener('click', () => {
+    const prompt = textGenInput.value.trim();
+    if (!prompt) return alert('Please enter a prompt');
+    textGenOutput.textContent = 'Generating text...';
+
+    setTimeout(() => {
+      textGenOutput.textContent = `Generated text based on: "${prompt}"\n\nThis is Abyan GPT 4.1 Mini simulated text generation output.`;
+    }, 1400);
+  });
+
+  // Code generation simulation
+  const generateCodeBtn = document.getElementById('generateCodeBtn');
+  const codeGenInput = document.getElementById('codeGenInput');
+  const codeGenOutput = document.getElementById('codeGenOutput');
+
+  generateCodeBtn.addEventListener('click', () => {
+    const desc = codeGenInput.value.trim();
+    if (!desc) return alert('Please describe the code you want');
+    codeGenOutput.textContent = 'Generating code...';
+
+    setTimeout(() => {
+      codeGenOutput.textContent = `// Simulated Abyan GPT 4.1 Mini code generation for request:\n// ${desc}\n\nfunction example() {\n  console.log("This is a simulated Abyan GPT 4.1 Mini code generation.");\n}`;
+    }, 1400);
+  });
+
+  // Image generation simulation
+  const generateImageBtn = document.getElementById('generateImageBtn');
+  const imageGenInput = document.getElementById('imageGenInput');
+  const imageGenOutput = document.getElementById('imageGenOutput');
+
+  generateImageBtn.addEventListener('click', () => {
+    const desc = imageGenInput.value.trim();
+    if (!desc) return alert('Please describe the image');
+    imageGenOutput.innerHTML = 'Generating image...';
+
+    setTimeout(() => {
+      imageGenOutput.innerHTML = `<img src="https://via.placeholder.com/600x400?text=Simulated+Image+for+${encodeURIComponent(desc)}" alt="Generated Image" class="image-preview" />`;
+    }, 1400);
+  });
+
+  // Q&A simulation
+  const qaBtn = document.getElementById('qaBtn');
+  const qaInput = document.getElementById('qaInput');
+  const qaOutput = document.getElementById('qaOutput');
+
+  qaBtn.addEventListener('click', () => {
+    const question = qaInput.value.trim();
+    if (!question) return alert('Please ask a question');
+    qaOutput.textContent = 'Searching for answer...';
+
+    setTimeout(() => {
+      qaOutput.textContent = `Q: ${question}\nA: This is a simulated answer generated by Abyan GPT 4.1 Mini AI.`;
+    }, 1400);
+  });
+
+  // Summarization simulation
+  const summarizeBtn = document.getElementById('summarizeBtn');
+  const summarizeInput = document.getElementById('summarizeInput');
+  const summarizeOutput = document.getElementById('summarizeOutput');
+
+  summarizeBtn.addEventListener('click', () => {
+    const text = summarizeInput.value.trim();
+    if (!text) return alert('Please paste text to summarize');
+    summarizeOutput.textContent = 'Summarizing...';
+
+    setTimeout(() => {
+      summarizeOutput.textContent = `Summary:\nThis is a simulated summary of the input text by Abyan GPT 4.1 Mini AI.`;
+    }, 1400);
+  });
+
+  // Translation simulation
+  const translateBtn = document.getElementById('translateBtn');
+  const translateInput = document.getElementById('translateInput');
+  const languageSelect = document.getElementById('languageSelect');
+  const translateOutput = document.getElementById('translateOutput');
+
+  translateBtn.addEventListener('click', () => {
+    const text = translateInput.value.trim();
+    const lang = languageSelect.value;
+    if (!text) return alert('Please enter text to translate');
+    translateOutput.textContent = 'Translating...';
+
+    setTimeout(() => {
+      translateOutput.textContent = `Translated (${lang}):\nThis is a simulated translation by Abyan GPT 4.1 Mini AI.`;
+    }, 1400);
+  });
+</script>
+</body>
+</html>
